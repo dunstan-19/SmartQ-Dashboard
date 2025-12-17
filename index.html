@@ -1,0 +1,783 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>SmartQ — Department Admin Dashboard</title>
+
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Bootstrap Icons -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css">
+    <!-- jsPDF for PDF export -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.25/jspdf.plugin.autotable.min.js"></script>
+    <!-- Chart.js for Peak Hours Visualization -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Custom Dark Theme -->
+   <link rel="stylesheet" href="css/style.css" />
+  
+</head>
+
+<body>
+    <!-- Login Screen (Initially Visible) -->
+    <div id="loginScreen" class="d-flex align-items-center justify-content-center min-vh-100">
+        <div class="login-container">
+            <div class="text-center mb-4">
+                <h1 class="text-bright fw-bold mb-2">
+                    <i class="bi bi-shield-lock me-2"></i>SmartQ Admin
+                </h1>
+                <p class="text-muted-bright">Department Queue Management System</p>
+            </div>
+
+            <div class="login-card">
+                <h4 class="text-bright mb-4 text-center">Admin Login</h4>
+                <form id="loginForm">
+                    <div class="mb-3">
+                        <label class="form-label text-muted-bright">Department</label>
+                        <div class="input-group">
+                            <span class="input-group-text bg-dark border-end-0">
+                                <i class="bi bi-building text-muted-bright"></i>
+                            </span>
+                            <input type="text" class="form-control form-control-custom border-start-0" id="deptInput"
+                                placeholder="e.g., Registration Services" required>
+                        </div>
+                    </div>
+                    <div class="mb-4">
+                        <label class="form-label text-muted-bright">Password</label>
+                        <div class="input-group">
+                            <span class="input-group-text bg-dark border-end-0">
+                                <i class="bi bi-key text-muted-bright"></i>
+                            </span>
+                            <input type="password" class="form-control form-control-custom border-start-0" id="pwdInput"
+                                placeholder="Enter password" required>
+                        </div>
+                    </div>
+                    <div class="d-grid gap-2">
+                        <button type="button" id="loginBtn" class="btn btn-accent btn-lg">
+                            <i class="bi bi-box-arrow-in-right me-2"></i>Login
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Dashboard (Initially Hidden) -->
+    <div id="dashboard" style="display: none;">
+        <!-- Navigation -->
+        <nav class="navbar navbar-expand-lg navbar-dark navbar-custom">
+            <div class="container-fluid">
+                <a class="navbar-brand text-bright" href="#">
+                    <i class="bi bi-shield-lock me-2"></i>SmartQ Admin
+                </a>
+                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                    <span class="navbar-toggler-icon"></span>
+                </button>
+                <div class="collapse navbar-collapse" id="navbarNav">
+                    <ul class="navbar-nav ms-auto">
+                        <li class="nav-item dropdown">
+                            <a class="nav-link dropdown-toggle d-flex align-items-center text-bright" href="#"
+                                role="button" data-bs-toggle="dropdown">
+                                <div class="user-avatar me-2" id="navAvatar">A</div>
+                                <span id="navAdminName">Admin</span>
+                            </a>
+                            <ul class="dropdown-menu dropdown-menu-end">
+                                <li><a class="dropdown-item" href="#" onclick="showProfile()">
+                                        <i class="bi bi-person me-2"></i>Profile
+                                    </a></li>
+                                <li>
+                                    <hr class="dropdown-divider">
+                                </li>
+                                <li><a class="dropdown-item text-danger" href="#" onclick="logout()">
+                                        <i class="bi bi-box-arrow-right me-2"></i>Logout
+                                    </a></li>
+                            </ul>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </nav>
+
+        <div class="container-fluid">
+            <div class="row">
+                <!-- Sidebar -->
+                <div class="col-lg-3 col-md-4 sidebar p-3">
+                    <nav class="nav flex-column">
+                        <a class="nav-link nav-link-custom active" href="#" onclick="showDashboardPanel()">
+                            <i class="bi bi-speedometer2 me-2"></i>Dashboard
+                        </a>
+                        <a class="nav-link nav-link-custom" href="#" onclick="showPeakHoursDashboard()">
+                            <i class="bi bi-graph-up me-2"></i>Peak Hours Analytics
+                        </a>
+                        <a class="nav-link nav-link-custom" href="#" onclick="showProfile()">
+                            <i class="bi bi-person me-2"></i>Profile
+                        </a>
+                    </nav>
+
+                    <hr class="border-secondary my-3">
+
+                    <h6 class="text-muted-bright mb-3">
+                        <i class="bi bi-building me-2"></i>Department
+                    </h6>
+                    <div class="card card-custom mb-3">
+                        <div class="card-body">
+                            <h5 id="deptTitle" class="text-bright mb-1">Not Logged In</h5>
+                            <small class="text-muted-bright" id="deptSubtitle">Please login to manage queue</small>
+                        </div>
+                    </div>
+
+                    <!-- Queue Status Control -->
+                    <div class="mb-3">
+                        <h6 class="text-muted-bright mb-2">
+                            <i class="bi bi-toggle-on me-2"></i>Queue Status
+                        </h6>
+                        <div class="card card-custom">
+                            <div class="card-body text-center">
+                                <div id="queueStatusBadge" class="badge queue-status-open mb-3"
+                                    style="font-size: 0.9rem; padding: 0.5rem 1rem;">
+                                    <i class="bi bi-check-circle me-1"></i>Queue OPEN
+                                </div>
+                                <div class="d-grid gap-2">
+                                    <button id="closeQueueBtn" class="btn btn-outline-danger btn-sm">
+                                        <i class="bi bi-x-circle me-1"></i>Close Queue
+                                    </button>
+                                    <button id="openQueueBtn" class="btn btn-outline-success btn-sm"
+                                        style="display: none;">
+                                        <i class="bi bi-check-circle me-1"></i>Open Queue
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mt-3">
+                        <h6 class="text-muted-bright mb-2">Quick Actions</h6>
+                        <div class="d-grid gap-2">
+                            <button id="refreshBtn" class="btn btn-outline-secondary">
+                                <i class="bi bi-arrow-clockwise me-1"></i>Refresh Queue
+                            </button>
+                            <button id="downloadPdf" class="btn btn-outline-info">
+                                <i class="bi bi-download me-1"></i>Export Report
+                            </button>
+                            <button id="clearStatsBtn" class="btn btn-outline-warning">
+                                <i class="bi bi-clock-history me-1"></i>Clear Stats
+                            </button>
+                            <button id="clearAllBtn" class="btn btn-outline-danger">
+                                <i class="bi bi-trash me-1"></i>Clear Queue
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Peak Hours Quick Stats -->
+                    <div class="mt-4">
+                        <h6 class="text-muted-bright mb-2">
+                            <i class="bi bi-clock-history me-2"></i>Peak Hours Quick View
+                        </h6>
+                        <div class="card card-custom">
+                            <div class="card-body">
+                                <div id="peakHoursQuickView">
+                                    <div class="text-center py-3">
+                                        <div class="spinner-border spinner-border-sm text-muted-bright me-2"></div>
+                                        <span class="text-muted-bright">Loading peak hours...</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Main Content -->
+                <div class="col-lg-9 col-md-8 p-4">
+                    <!-- Dashboard Panel -->
+                    <div id="dashboardPanel">
+                        <div class="d-flex justify-content-between align-items-center mb-4">
+                            <div>
+                                <h3 class="text-bright mb-1">Queue Management</h3>
+                                <p class="text-muted-bright mb-0" id="queueSubtitle">Manage users in your department
+                                    queue</p>
+                            </div>
+                            <div class="search-box">
+                                <div class="input-group">
+                                    <input type="text" class="form-control form-control-custom" id="searchInput"
+                                        placeholder="Search users...">
+                                    <button class="btn btn-accent" type="button">
+                                        <i class="bi bi-search"></i>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- KPI Cards -->
+                        <div class="row mb-4">
+                            <div class="col-md-3 mb-3">
+                                <div class="card card-custom">
+                                    <div class="card-body">
+                                        <div class="d-flex justify-content-between align-items-center">
+                                            <div>
+                                                <h6 class="text-muted-bright mb-2">Queue Length</h6>
+                                                <h2 class="kpi-number mb-0" id="kpiCount">0</h2>
+                                            </div>
+                                            <div class="display-4 text-muted-bright">
+                                                <i class="bi bi-people"></i>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-3 mb-3">
+                                <div class="card card-custom">
+                                    <div class="card-body">
+                                        <div class="d-flex justify-content-between align-items-center">
+                                            <div>
+                                                <h6 class="text-muted-bright mb-2">Priority Users</h6>
+                                                <h2 class="kpi-number mb-0" id="kpiPriority">0</h2>
+                                            </div>
+                                            <div class="display-4 text-warning">
+                                                <i class="bi bi-star-fill"></i>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-3 mb-3">
+                                <div class="card card-custom">
+                                    <div class="card-body">
+                                        <div class="d-flex justify-content-between align-items-center">
+                                            <div>
+                                                <h6 class="text-muted-bright mb-2">Next User</h6>
+                                                <h5 class="text-bright mb-0" id="nextUser">None</h5>
+                                            </div>
+                                            <div class="display-4 text-success">
+                                                <i class="bi bi-person-check"></i>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-3 mb-3">
+                                <div class="card card-custom">
+                                    <div class="card-body">
+                                        <div class="d-flex justify-content-between align-items-center">
+                                            <div>
+                                                <h6 class="text-muted-bright mb-2">Stepped Away</h6>
+                                                <h2 class="kpi-number mb-0" id="kpiSteppedAway">0</h2>
+                                            </div>
+                                            <div class="display-4 text-warning">
+                                                <i class="bi bi-person-dash"></i>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Peak Hours Statistics -->
+                        <div class="row mb-4">
+                            <div class="col-md-12">
+                                <div class="card card-custom">
+                                    <div class="card-header card-header-custom">
+                                        <h6 class="mb-0 text-bright">
+                                            <i class="bi bi-graph-up me-2"></i>Peak Hours Statistics
+                                        </h6>
+                                    </div>
+                                    <div class="card-body">
+                                        <div class="row">
+                                            <div class="col-md-4 mb-3">
+                                                <div class="d-flex align-items-center">
+                                                    <div class="display-4 text-info me-3">
+                                                        <i class="bi bi-clock"></i>
+                                                    </div>
+                                                    <div>
+                                                        <h6 class="text-muted-bright mb-1">Current Hour</h6>
+                                                        <h4 class="text-bright mb-0" id="currentHourJoins">0</h4>
+                                                        <small class="text-muted-bright">joins this hour</small>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            <div class="col-md-4 mb-3">
+                                                <div class="d-flex align-items-center">
+                                                    <div class="display-4 text-warning me-3">
+                                                        <i class="bi bi-trophy"></i>
+                                                    </div>
+                                                    <div>
+                                                        <h6 class="text-muted-bright mb-1">Peak Hour Today</h6>
+                                                        <h5 class="text-bright mb-0" id="peakHourToday">-</h5>
+                                                        <small class="text-muted-bright" id="peakHourCount">No
+                                                            data</small>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            <div class="col-md-4 mb-3">
+                                                <div class="d-flex align-items-center">
+                                                    <div class="display-4 text-success me-3">
+                                                        <i class="bi bi-calendar-check"></i>
+                                                    </div>
+                                                    <div>
+                                                        <h6 class="text-muted-bright mb-1">Total Today</h6>
+                                                        <h4 class="text-bright mb-0" id="totalTodayJoins">0</h4>
+                                                        <small class="text-muted-bright">total joins</small>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Statistics Cards -->
+                        <div class="row mb-4">
+                            <div class="col-md-4 mb-3">
+                                <div class="card card-custom">
+                                    <div class="card-body">
+                                        <div class="d-flex justify-content-between align-items-center">
+                                            <div>
+                                                <h6 class="text-muted-bright mb-2">Served Today</h6>
+                                                <h2 class="text-success mb-0" id="statsServedToday">0</h2>
+                                            </div>
+                                            <div class="display-4 text-success">
+                                                <i class="bi bi-check-circle"></i>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <div class="card card-custom">
+                                    <div class="card-body">
+                                        <div class="d-flex justify-content-between align-items-center">
+                                            <div>
+                                                <h6 class="text-muted-bright mb-2">Removed Today</h6>
+                                                <h2 class="text-danger mb-0" id="statsRemovedToday">0</h2>
+                                            </div>
+                                            <div class="display-4 text-danger">
+                                                <i class="bi bi-x-circle"></i>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <div class="card card-custom">
+                                    <div class="card-body">
+                                        <div class="d-flex justify-content-between align-items-center">
+                                            <div>
+                                                <h6 class="text-muted-bright mb-2">Hourly Join Rate</h6>
+                                                <h5 class="text-bright mb-0" id="hourlyJoinRate">0/hr</h5>
+                                                <small class="text-muted-bright" id="joinRateTimeframe">Last 24
+                                                    hours</small>
+                                            </div>
+                                            <div class="display-4 text-info">
+                                                <i class="bi bi-speedometer"></i>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Priority Users Statistics -->
+                        <div class="row mb-4">
+                            <div class="col-12">
+                                <div class="card card-custom">
+                                    <div class="card-header card-header-custom">
+                                        <h6 class="mb-0 text-bright">
+                                            <i class="bi bi-crown me-2"></i>Priority Users Statistics
+                                        </h6>
+                                    </div>
+                                    <div class="card-body">
+                                        <div class="row">
+                                            <div class="col-md-4 mb-3">
+                                                <div class="d-flex align-items-center">
+                                                    <div class="display-4 text-warning me-3">
+                                                        <i class="bi bi-lightning-charge"></i>
+                                                    </div>
+                                                    <div>
+                                                        <h6 class="text-muted-bright mb-1">Emergency Users</h6>
+                                                        <h4 class="text-bright mb-0" id="emergencyCount">0</h4>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            <div class="col-md-4 mb-3">
+                                                <div class="d-flex align-items-center">
+                                                    <div class="display-4 text-info me-3">
+                                                        <i class="bi bi-people"></i>
+                                                    </div>
+                                                    <div>
+                                                        <h6 class="text-muted-bright mb-1">Normal Users</h6>
+                                                        <h4 class="text-bright mb-0" id="normalCount">0</h4>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            <div class="col-md-4 mb-3">
+                                                <div class="d-flex align-items-center">
+                                                    <div class="display-4 text-success me-3">
+                                                        <i class="bi bi-percent"></i>
+                                                    </div>
+                                                    <div>
+                                                        <h6 class="text-muted-bright mb-1">Priority Rate</h6>
+                                                        <h4 class="text-bright mb-0" id="priorityRate">0%</h4>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Queue List -->
+                        <div class="card card-custom">
+                            <div
+                                class="card-header card-header-custom d-flex justify-content-between align-items-center">
+                                <h5 class="mb-0 text-bright">
+                                    <i class="bi bi-list-task me-2"></i>Current Queue
+                                    <small class="text-muted-bright ms-2">Auto-updates in real-time</small>
+                                </h5>
+                                <div>
+                                    <span class="badge bg-dark text-bright me-2" id="queueCountBadge">0 users</span>
+                                    <span class="badge priority-badge me-2" id="priorityCountBadge">0 priority</span>
+                                    <span class="badge stepped-away-badge" id="steppedAwayCountBadge">0 stepped
+                                        away</span>
+                                </div>
+                            </div>
+                            <div class="card-body p-0">
+                                <div id="queueContainer">
+                                    <div class="table-responsive">
+                                        <table class="table table-dark queue-table mb-0">
+                                            <thead>
+                                                <tr>
+                                                    <th>Queue No.</th>
+                                                    <th>User Details</th>
+                                                    <th>Join Type</th>
+                                                    <th>Join Time</th>
+                                                    <th>Status</th>
+                                                    <th>Actions</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody id="queueTableBody">
+                                                <!-- Queue items will be loaded here -->
+                                                <tr>
+                                                    <td colspan="6" class="text-center py-5 text-muted-bright">
+                                                        <i class="bi bi-inbox display-4 mb-3"></i>
+                                                        <p>No users in queue. Login to see department queue.</p>
+                                                    </td>
+                                                </tr>
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Peak Hours Dashboard Panel -->
+                    <div id="peakHoursDashboard" style="display: none;">
+                        <div class="d-flex justify-content-between align-items-center mb-4">
+                            <div>
+                                <h3 class="text-bright mb-1">Peak Hours Analytics</h3>
+                                <p class="text-muted-bright mb-0">Analyze user join patterns and peak times</p>
+                            </div>
+                            <button class="btn btn-accent" onclick="showDashboardPanel()">
+                                <i class="bi bi-arrow-left me-1"></i>Back to Dashboard
+                            </button>
+                        </div>
+
+                        <!-- Date Range Selector -->
+                        <div class="row mb-4">
+                            <div class="col-md-12">
+                                <div class="card card-custom">
+                                    <div class="card-body">
+                                        <div class="row align-items-center">
+                                            <div class="col-md-4 mb-3">
+                                                <label class="form-label text-muted-bright">Date Range</label>
+                                                <select class="form-select form-control-custom" id="dateRangeSelect">
+                                                    <option value="today">Today</option>
+                                                    <option value="yesterday">Yesterday</option>
+                                                    <option value="last7days">Last 7 Days</option>
+                                                    <option value="last30days">Last 30 Days</option>
+                                                    <option value="custom">Custom Range</option>
+                                                </select>
+                                            </div>
+                                            <div class="col-md-8 mb-3" id="customDateRange" style="display: none;">
+                                                <div class="row">
+                                                    <div class="col-md-5">
+                                                        <label class="form-label text-muted-bright">From Date</label>
+                                                        <input type="date" class="form-control form-control-custom"
+                                                            id="fromDate">
+                                                    </div>
+                                                    <div class="col-md-5">
+                                                        <label class="form-label text-muted-bright">To Date</label>
+                                                        <input type="date" class="form-control form-control-custom"
+                                                            id="toDate">
+                                                    </div>
+                                                    <div class="col-md-2 d-flex align-items-end">
+                                                        <button class="btn btn-accent" onclick="applyCustomDateRange()">
+                                                            Apply
+                                                        </button>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Peak Hours Chart -->
+                        <div class="row mb-4">
+                            <div class="col-md-8 mb-3">
+                                <div class="card card-custom">
+                                    <div class="card-header card-header-custom">
+                                        <h6 class="mb-0 text-bright">
+                                            <i class="bi bi-bar-chart me-2"></i>Hourly Join Distribution
+                                        </h6>
+                                    </div>
+                                    <div class="card-body">
+                                        <div class="chart-container">
+                                            <canvas id="peakHoursChart"></canvas>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <div class="card card-custom">
+                                    <div class="card-header card-header-custom">
+                                        <h6 class="mb-0 text-bright">
+                                            <i class="bi bi-list-check me-2"></i>Top Peak Hours
+                                        </h6>
+                                    </div>
+                                    <div class="card-body">
+                                        <div id="topPeakHoursList">
+                                            <div class="text-center py-3">
+                                                <div class="spinner-border spinner-border-sm text-muted-bright me-2">
+                                                </div>
+                                                <span class="text-muted-bright">Loading data...</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Detailed Statistics -->
+                        <div class="row mb-4">
+                            <div class="col-md-6 mb-3">
+                                <div class="card card-custom">
+                                    <div class="card-header card-header-custom">
+                                        <h6 class="mb-0 text-bright">
+                                            <i class="bi bi-calendar-week me-2"></i>Weekly Pattern
+                                        </h6>
+                                    </div>
+                                    <div class="card-body">
+                                        <div id="weeklyPattern">
+                                            <div class="text-center py-3">
+                                                <div class="spinner-border spinner-border-sm text-muted-bright me-2">
+                                                </div>
+                                                <span class="text-muted-bright">Loading weekly data...</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <div class="card card-custom">
+                                    <div class="card-header card-header-custom">
+                                        <h6 class="mb-0 text-bright">
+                                            <i class="bi bi-pie-chart me-2"></i>Join Type Distribution
+                                        </h6>
+                                    </div>
+                                    <div class="card-body">
+                                        <div id="joinTypeDistribution">
+                                            <div class="text-center py-3">
+                                                <div class="spinner-border spinner-border-sm text-muted-bright me-2">
+                                                </div>
+                                                <span class="text-muted-bright">Loading distribution...</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Raw Data Table -->
+                        <div class="row">
+                            <div class="col-md-12">
+                                <div class="card card-custom">
+                                    <div class="card-header card-header-custom">
+                                        <h6 class="mb-0 text-bright">
+                                            <i class="bi bi-table me-2"></i>Peak Hours Raw Data
+                                        </h6>
+                                    </div>
+                                    <div class="card-body">
+                                        <div class="table-responsive">
+                                            <table class="table table-dark queue-table mb-0">
+                                                <thead>
+                                                    <tr>
+                                                        <th>Date</th>
+                                                        <th>Hour</th>
+                                                        <th>Total Joins</th>
+                                                        <th>Normal Joins</th>
+                                                        <th>Priority Joins</th>
+                                                        <th>Peak Hour</th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody id="peakHoursTableBody">
+                                                    <tr>
+                                                        <td colspan="6" class="text-center py-5 text-muted-bright">
+                                                            <i class="bi bi-database display-4 mb-3"></i>
+                                                            <p>No peak hours data available</p>
+                                                        </td>
+                                                    </tr>
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Profile Panel (Hidden by Default) -->
+                    <div id="profilePanel" style="display: none;">
+                        <div class="d-flex justify-content-between align-items-center mb-4">
+                            <div>
+                                <h3 class="text-bright mb-1">Admin Profile</h3>
+                                <p class="text-muted-bright mb-0">Your department admin information</p>
+                            </div>
+                            <button class="btn btn-accent" onclick="showDashboardPanel()">
+                                <i class="bi bi-arrow-left me-1"></i>Back to Dashboard
+                            </button>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-lg-4 mb-4">
+                                <div class="card card-custom">
+                                    <div class="card-body text-center">
+                                        <div class="profile-avatar-lg mb-3" id="profileAvatar">A</div>
+                                        <h4 class="text-bright mb-1" id="profileName">Admin User</h4>
+                                        <p class="text-muted-bright mb-3" id="profileRole">Department Admin</p>
+                                        <div class="d-grid">
+                                            <button class="btn btn-outline-secondary" onclick="changePassword()">
+                                                <i class="bi bi-key me-1"></i>Change Password
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="card card-custom mt-3">
+                                    <div class="card-header card-header-custom">
+                                        <h6 class="mb-0 text-bright">
+                                            <i class="bi bi-info-circle me-2"></i>Account Info
+                                        </h6>
+                                    </div>
+                                    <div class="card-body">
+                                        <div class="mb-3">
+                                            <small class="text-muted-bright d-block">Admin ID</small>
+                                            <span class="text-bright" id="profileAdminId">-</span>
+                                        </div>
+                                        <div class="mb-3">
+                                            <small class="text-muted-bright d-block">Last Login</small>
+                                            <span class="text-bright" id="profileLastLogin">-</span>
+                                        </div>
+                                        <div class="mb-0">
+                                            <small class="text-muted-bright d-block">Session Active</small>
+                                            <span class="text-success">
+                                                <i class="bi bi-circle-fill me-1"></i>
+                                                <span id="profileSessionStatus" class="text-bright">Active</span>
+                                            </span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="col-lg-8">
+                                <div class="card card-custom mb-4">
+                                    <div class="card-header card-header-custom">
+                                        <h6 class="mb-0 text-bright">
+                                            <i class="bi bi-person-lines-fill me-2"></i>Profile Details
+                                        </h6>
+                                    </div>
+                                    <div class="card-body">
+                                        <div class="row">
+                                            <div class="col-md-6 mb-3">
+                                                <label class="form-label text-muted-bright">Full Name</label>
+                                                <input type="text" class="form-control form-control-custom"
+                                                    id="profileFullName" readonly>
+                                            </div>
+                                            <div class="col-md-6 mb-3">
+                                                <label class="form-label text-muted-bright">Email Address</label>
+                                                <input type="email" class="form-control form-control-custom"
+                                                    id="profileEmail" readonly>
+                                            </div>
+                                            <div class="col-md-6 mb-3">
+                                                <label class="form-label text-muted-bright">Department</label>
+                                                <input type="text" class="form-control form-control-custom"
+                                                    id="profileDepartment" readonly>
+                                            </div>
+                                            <div class="col-md-6 mb-3">
+                                                <label class="form-label text-muted-bright">Phone Number</label>
+                                                <input type="text" class="form-control form-control-custom"
+                                                    id="profilePhone" readonly>
+                                            </div>
+                                            <div class="col-12 mb-3">
+                                                <label class="form-label text-muted-bright">Bio/Description</label>
+                                                <textarea class="form-control form-control-custom" id="profileBio"
+                                                    rows="3" readonly></textarea>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="card card-custom">
+                                    <div class="card-header card-header-custom">
+                                        <h6 class="mb-0 text-bright">
+                                            <i class="bi bi-shield-check me-2"></i>Security Information
+                                        </h6>
+                                    </div>
+                                    <div class="card-body">
+                                        <div class="d-grid gap-2">
+                                            <button class="btn btn-outline-warning" onclick="manageSessions()">
+                                                <i class="bi bi-laptop me-1"></i>Manage Sessions
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Firebase v8 compat scripts -->
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-database.js"></script>
+    <!-- Bootstrap Bundle with Popper -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+    <script>
+        // Firebase Configuration
+        const firebaseConfig = {
+            apiKey: "AIzaSyCpw4u_UYEgsiNEeSKT_Ph6rri17KXFoxg",
+            authDomain: "login-firebase-4b400.firebaseapp.com",
+            databaseURL: "https://login-firebase-4b400-default-rtdb.firebaseio.com",
+            projectId: "login-firebase-4b400",
+            storageBucket: "login-firebase-4b400.firebasestorage.app",
+            messagingSenderId: "159166989308",
+            appId: "1:159166989308:web:eeeee5922a81c15dc7a879"
+        };
+
+        // Initialize Firebase
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.database();
+
+
+    </script>
+    <script src="js/dashboard.js"></script>
+</body>
+
+</html>
